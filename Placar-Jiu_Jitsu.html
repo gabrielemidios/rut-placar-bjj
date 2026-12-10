@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Placar Jiu-Jitsu</title>
+<style>
+:root{
+  --bg:#000000;--grupo:#1C1C1E;--grupo2:#2C2C2E;--linha:rgba(255,255,255,.10);
+  --texto:#F5F5F7;--texto-2:#98989F;
+  --fill:rgba(120,120,128,.24);--fill-h:rgba(120,120,128,.38);
+  --destaque:#FF3B30;--destaque-h:#FF5247;
+  --sombra:0 0 0 1px rgba(255,255,255,.06) inset,0 10px 40px rgba(0,0,0,.5);
+  --t-idle:#F5F5F7;--t-run:#FFD60A;--t-end:#FF453A;
+  --placar-bg:radial-gradient(ellipse at 50% 28%,#2B2F3D 0%,#14161F 58%,#0A0B10 100%);
+  --kb-white:#F5F5F7;--kb-blue:#8DB0FF;--kb-black:#D1D1D6;
+}
+:root[data-theme="claro"]{
+  --bg:#F5F5F7;--grupo:#FFFFFF;--grupo2:#F2F2F7;--linha:rgba(0,0,0,.08);
+  --texto:#1D1D1F;--texto-2:#6E6E73;
+  --fill:rgba(120,120,128,.14);--fill-h:rgba(120,120,128,.24);
+  --sombra:0 1px 2px rgba(0,0,0,.04),0 10px 40px rgba(0,0,0,.08);
+  --t-idle:#1D1D1F;--t-run:#C25E00;--t-end:#D70015;
+  --placar-bg:radial-gradient(ellipse at 50% 28%,#FFFFFF 0%,#EDEEF2 60%,#D9DCE4 100%);
+  --kb-white:#B9BECB;--kb-blue:#0A3FA8;--kb-black:#2C2C2E;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--texto);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI Variable Display","Segoe UI",system-ui,Roboto,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.011em;user-select:none;-webkit-user-select:none}
+input{user-select:text;-webkit-user-select:text;font-family:inherit;letter-spacing:inherit}
+button{font-family:inherit;letter-spacing:inherit;touch-action:manipulation;cursor:pointer;border:0;color:inherit;background:none;padding:0}
+button:not(:disabled):active{filter:brightness(.86)}
+button:disabled{opacity:.38;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--destaque) 70%,transparent);outline-offset:2px}
+.numeros{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+[hidden]{display:none!important}
+svg.i{width:1.15em;height:1.15em;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.i.cheio{fill:currentColor;stroke:none}
+@media (prefers-reduced-motion:no-preference){.piscar{animation:piscar 1.2s ease-in-out infinite}}
+@keyframes piscar{50%{opacity:.4}}
+
+/* ---------- Identidade ---------- */
+.ident{display:flex;align-items:center;justify-content:center;gap:2%;width:100%}
+.ident.stack{flex-direction:column}
+.ident img{height:100%;max-width:22%;object-fit:contain}
+.ident.stack img{height:50%;max-width:60%}
+.ident-nome{display:flex;align-items:center;justify-content:center;min-width:0;max-width:96%;height:100%}
+.ident.com-logo .ident-nome{max-width:74%}
+.ident.stack .ident-nome{height:90%}
+.ident.stack.com-logo .ident-nome{height:40%;max-width:96%}
+.ident-txt{text-align:center;font-weight:700;letter-spacing:.01em;line-height:1.05;max-height:100%;max-width:100%;overflow:hidden;word-break:break-word}
+
+/* ---------- Mesário ---------- */
+.op{max-width:1360px;margin:0 auto;min-height:100%;padding:0 24px 20px;display:flex;flex-direction:column;gap:18px}
+.op-top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 -24px;padding:14px 24px;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);border-bottom:1px solid var(--linha)}
+.op-top .esq{display:flex;align-items:center;gap:18px}
+.op-top h1{margin:0;font-size:19px;font-weight:600;letter-spacing:-.02em}
+.op-top .mini-id{width:340px;max-width:50vw}
+.op-top .dir{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.monitores{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--texto-2)}
+.monitores .pt{width:8px;height:8px;border-radius:50%;background:#8E8E93}
+.monitores .pt.on{background:#30D158;box-shadow:0 0 8px #30D158}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--fill);border-radius:980px;padding:9px 16px;font-size:15px;font-weight:500}
+.pill:hover{background:var(--fill-h)}
+.resumo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--texto-2)}
+.chip{background:var(--fill);border-radius:980px;padding:5px 13px}
+.chip b{color:var(--texto);font-weight:600}
+.relogio{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--grupo);border:1px solid var(--linha);box-shadow:var(--sombra);border-radius:28px;padding:22px 16px 16px;min-height:200px}
+.edicao .linha{display:flex;align-items:center;gap:36px}
+.passo{width:76px;height:76px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:30px}
+.passo:hover{background:var(--fill-h)}
+.passo svg.i{stroke-width:2.4}
+.campos{display:flex;align-items:center;gap:4px;font-size:112px;font-weight:600;line-height:1;letter-spacing:-.04em}
+.campos input{width:1.3em;font-size:1em;font-weight:600;text-align:center;line-height:1;letter-spacing:-.04em;color:var(--texto);background:transparent;border:0;border-radius:18px;padding:.04em 0}
+.campos input:hover{background:var(--fill)}
+.campos input:focus{background:var(--fill);outline:none;box-shadow:0 0 0 3px var(--destaque)}
+.vivo{font-size:124px;font-weight:600;line-height:1;letter-spacing:-.04em}
+.legenda{font-size:13px;font-weight:500;color:var(--texto-2)}
+.lados{display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1}
+@media (max-width:1000px){.lados{grid-template-columns:1fr}}
+.painel-op{display:flex;flex-direction:column;justify-content:space-between;gap:20px;border-radius:28px;padding:24px;border:1px solid rgba(128,128,128,.28);box-shadow:var(--sombra)}
+.po-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px}
+.mini{font-size:11.5px;font-weight:600;letter-spacing:.09em;color:var(--psub)}
+.nome-k{display:flex;align-items:center;gap:12px;margin-top:6px}
+.nome-k .nm{font-size:28px;font-weight:600;letter-spacing:-.02em}
+.nome-k svg.kim{width:38px;height:38px}
+.cores{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px}
+.seg{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--pseg)}
+.cbtn{display:flex;align-items:center;gap:7px;padding:7px 13px;border-radius:9px;font-size:13px;font-weight:600;color:var(--pfg)}
+.cbtn[aria-checked=true]{background:var(--psel);box-shadow:0 1px 4px rgba(0,0,0,.28)}
+.cbtn:not([aria-checked=true]){opacity:.75}
+.dot{width:12px;height:12px;border-radius:50%;border:1.5px solid rgba(128,128,128,.6)}
+.mqbtn{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;font-size:13px;font-weight:600;background:var(--pseg);color:var(--pfg);box-shadow:0 0 0 2px transparent inset}
+.mqbtn.on{background:var(--psel);box-shadow:0 0 0 2px var(--destaque) inset}
+.pts-row{display:flex;align-items:center;gap:22px}
+.pts-row .col{min-width:150px}
+.pts{font-size:136px;font-weight:700;line-height:.95;letter-spacing:-.05em}
+.grid3{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.b{background:var(--pbtn);color:var(--pfg);border-radius:16px;font-weight:600}
+.b:hover{background:var(--pbtn2)}
+.b.pos{min-height:66px;font-size:26px}
+.b.neg{min-height:50px;font-size:20px;font-weight:500;opacity:.9}
+.linha-s{display:flex;align-items:center;gap:16px}
+.linha-s .vl{width:170px}
+.linha-s .rot{display:flex;align-items:center;gap:7px}
+.linha-s .rot i{width:9px;height:9px;border-radius:50%}
+.linha-s .num{font-size:46px;font-weight:700;line-height:1;margin-top:4px;letter-spacing:-.03em}
+.linha-s .bts{flex:1;display:flex;gap:10px}
+.linha-s .bts .b{flex:1;min-height:56px;font-size:22px}
+.dock{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;margin:0 -24px;padding:12px 24px;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);border-top:1px solid var(--linha)}
+.cb{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:18px;height:64px;padding:0 24px;font-size:20px;font-weight:600}
+.cb.principal{flex:3;background:var(--destaque);color:#fff}
+.cb.principal:hover:not(:disabled){background:var(--destaque-h)}
+.cb.sec{flex:2;background:var(--fill)}
+.cb.sec:hover{background:var(--fill-h)}
+.cb.pequeno{flex:1.2;font-size:16px;font-weight:500;background:var(--fill)}
+.cb.pequeno:hover{background:var(--fill-h)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(28,28,30,.92);color:#fff;padding:12px 20px;border-radius:14px;font-weight:500;z-index:99;max-width:90vw;text-align:center;backdrop-filter:blur(14px)}
+
+/* ---------- Configurações ---------- */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.42);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:center;padding:16px}
+.dialogo{width:100%;max-width:700px;max-height:94vh;overflow:auto;background:var(--grupo);border:1px solid var(--linha);border-radius:28px;padding:26px;box-shadow:0 30px 90px rgba(0,0,0,.45)}
+.dialogo .topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.dialogo h2{margin:0;font-size:26px;font-weight:700;letter-spacing:-.025em}
+.fechar{width:34px;height:34px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:15px}
+.cx{background:var(--grupo2);border-radius:18px;padding:16px 18px;margin-bottom:14px}
+.cx .rot{font-size:13px;font-weight:600;color:var(--texto-2);margin-bottom:8px;display:block}
+.cx small{color:var(--texto-2);font-size:13px}
+.cx input[type=text]{width:100%;font-size:19px;font-weight:600;color:var(--texto);background:var(--fill);border:0;border-radius:12px;padding:13px 14px}
+.tema-linha{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.tema-linha b{display:block;font-weight:600;font-size:16px}
+.sw{position:relative;width:54px;height:32px;border-radius:99px;background:var(--fill-h);flex-shrink:0;transition:background .2s}
+.sw[aria-checked=true]{background:var(--destaque)}
+.sw i{position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:left .2s}
+.sw[aria-checked=true] i{left:24px}
+.linha-bt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.previa{background:var(--bg);border:1px solid var(--linha);border-radius:16px;padding:16px 24px}
+.msg{font-weight:600;font-size:14px;margin:0 2px 12px}.msg.erro{color:#FF453A}.msg.ok{color:#30D158}
+.rodape{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:6px}
+.pill.salvar{background:var(--destaque);color:#fff;font-weight:600;padding:11px 26px}
+.pill.salvar:hover{background:var(--destaque-h)}
+
+/* ---------- Tela do público ---------- */
+.pub{height:100vh;width:100vw;overflow:hidden;cursor:none;background:var(--placar-bg);display:flex;flex-direction:column;padding:1.6vh 1.3vw;gap:1.5vh}
+.pub-head{height:11vh;display:flex;align-items:center}
+.pub-lados{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:1.3vw}
+.pub-painel{min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;border-radius:3.2vh;padding:1.6vh 1vw}
+.pub-nome{display:flex;align-items:center;gap:1.4vh;font-size:5.2vh;font-weight:600;letter-spacing:.02em}
+.pub-nome svg.kim{height:6.6vh;width:6.6vh}
+.pub-nome svg.mq{height:5.2vh;width:auto}
+.pub-pts{font-size:25vh;font-weight:700;line-height:1;letter-spacing:-.04em}
+.pub-cx{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:1vw}
+.pub-cx div{text-align:center;border-radius:2vh;color:#fff;padding:.6vh 0 .2vh}
+.pub-cx .adv{background:linear-gradient(180deg,#2FA95A,#1B7F40)}
+.pub-cx .pen{background:linear-gradient(180deg,#E0302F,#B0141B)}
+.pub-cx small{display:block;font-size:2.4vh;font-weight:600;letter-spacing:.1em;opacity:.92}
+.pub-cx b{display:block;font-size:9vh;font-weight:700;line-height:1.05}
+.pub-rel{height:31vh;display:flex;align-items:center;justify-content:center}
+.pub-rel .t{font-size:29vh;font-weight:700;line-height:1;letter-spacing:-.045em}
+.dica-pub{position:fixed;right:1.5vw;bottom:1.5vh;background:rgba(28,28,30,.85);color:#fff;padding:1vh 1.2vw;border-radius:99px;font-size:2.1vh;backdrop-filter:blur(10px);transition:opacity 1s}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+// ====================================================================
+// NÚCLEO (sem DOM): estado, cronômetro, placar e atalhos
+// ====================================================================
+// ==== NUCLEO:INICIO
+const MAX_MS = (99 * 60 + 59) * 1000;
+const KIMONOS = ['white', 'blue', 'black'];
+const NOMES = { white: 'BRANCO', blue: 'AZUL', black: 'PRETO' };
+const IDENT_PADRAO = { name: '', logo: null }; // nada aparece até o organizador configurar
+const novoLado = (k) => ({ kimono: k, points: 0, advantages: 0, penalties: 0 });
+const bump = (v, d) => Math.max(0, v + d);
+
+const S = {
+  status: 'configurando', // configurando | parado | rodando | pausado | finalizado
+  initialTime: 300000,
+  remainingTime: 300000,
+  endAt: null,
+  left: novoLado('white'),
+  right: novoLado('blue'),
+  wristband: null,
+};
+
+const podeEditarTempo = () => S.status === 'configurando' || S.status === 'parado';
+const restante = (now = Date.now()) =>
+  S.status === 'rodando' && S.endAt !== null ? Math.max(0, S.endAt - now) : Math.max(0, S.remainingTime);
+
+function formatar(ms) {
+  const total = Math.ceil(Math.max(0, ms) / 1000);
+  const mm = Math.floor(total / 60), ss = total % 60;
+  return String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+}
+const clampInt = (v, a, b) => Math.min(b, Math.max(a, Number.isFinite(v) ? Math.floor(v) : 0));
+
+function iniciar(now = Date.now()) {
+  if (!podeEditarTempo()) return;
+  S.status = 'rodando'; S.remainingTime = S.initialTime; S.endAt = now + S.initialTime;
+}
+function pausar(now = Date.now()) {
+  if (S.status !== 'rodando') return;
+  const r = restante(now);
+  if (r <= 0) { S.status = 'finalizado'; S.remainingTime = 0; S.endAt = null; return; }
+  S.status = 'pausado'; S.remainingTime = r; S.endAt = null;
+}
+function continuar(now = Date.now()) {
+  if (S.status !== 'pausado' || S.remainingTime <= 0) return;
+  S.status = 'rodando'; S.endAt = now + S.remainingTime;
+}
+function alternar(now = Date.now()) {
+  if (S.status === 'rodando') pausar(now);
+  else if (S.status === 'pausado') continuar(now);
+  else if (podeEditarTempo()) iniciar(now);
+}
+// Retorna true se mudou de estado (fim do tempo)
+function tick(now = Date.now()) {
+  if (S.status !== 'rodando' || S.endAt === null || now < S.endAt) return false;
+  S.status = 'finalizado'; S.remainingTime = 0; S.endAt = null; return true;
+}
+function reiniciarTempo() { S.status = 'parado'; S.remainingTime = S.initialTime; S.endAt = null; }
+function novoCombate() {
+  S.status = 'configurando'; S.remainingTime = S.initialTime; S.endAt = null;
+  S.left = novoLado(S.left.kimono); S.right = novoLado(S.right.kimono); S.wristband = null;
+}
+function setTempo(ms) {
+  if (!podeEditarTempo()) return;
+  ms = Math.min(MAX_MS, Math.max(1000, ms));
+  S.initialTime = ms; S.remainingTime = ms;
+}
+function setTempoPersonalizado(min, seg) {
+  setTempo((clampInt(min, 0, 99) * 60 + clampInt(seg, 0, 59)) * 1000);
+}
+function ajustarMinutos(d) { setTempo(S.initialTime + d * 60000); }
+function pontos(lado, d) { S[lado].points = bump(S[lado].points, d); }
+function vantagem(lado, d) { S[lado].advantages = bump(S[lado].advantages, d); }
+function penalidade(lado, d) { S[lado].penalties = bump(S[lado].penalties, d); }
+function setKimono(lado, k) { if (KIMONOS.includes(k)) S[lado].kimono = k; }
+function alternarMunhequeira(lado) { S.wristband = S.wristband === lado ? null : lado; }
+const snapshot = () => ({
+  status: S.status, initialTime: S.initialTime, remainingTime: S.remainingTime, endAt: S.endAt,
+  left: { ...S.left }, right: { ...S.right }, wristband: S.wristband,
+});
+
+// Atalhos: usa a tecla física (code) para o Shift + número funcionar em qualquer teclado.
+const PTS_KEYS = { Digit1: ['left', 2], Digit2: ['left', 3], Digit3: ['left', 4], Digit8: ['right', 2], Digit9: ['right', 3], Digit0: ['right', 4] };
+const ADV_KEYS = { Digit4: 'left', Minus: 'right' };
+const PEN_KEYS = { Digit5: 'left', Equal: 'right' };
+function resolverAtalho(code, shift) {
+  if (code === 'Space' && !shift) return { t: 'alternar' };
+  if (code === 'Escape') return { t: 'pausar' };
+  if (PTS_KEYS[code]) { const [l, v] = PTS_KEYS[code]; return { t: 'pts', lado: l, d: shift ? -v : v }; }
+  if (shift) return null;
+  if (ADV_KEYS[code]) return { t: 'adv', lado: ADV_KEYS[code], d: 1 };
+  if (PEN_KEYS[code]) return { t: 'pen', lado: PEN_KEYS[code], d: 1 };
+  return null;
+}
+// ==== NUCLEO:FIM
+
+// ====================================================================
+// Armazenamento local (somente nome/logo do evento e tema)
+// ====================================================================
+const K_ID = 'rut-scoreboard:identidade:v1', K_TEMA = 'rut-scoreboard:tema:v1', K_MSG = 'rut-scoreboard:msg';
+let identidade = { ...IDENT_PADRAO };
+let tema = 'escuro';
+function carregarConfig() {
+  try {
+    const j = JSON.parse(localStorage.getItem(K_ID) || 'null');
+    if (j && typeof j.name === 'string' && j.name !== 'RŪT SCOREBOARD') identidade.name = j.name;
+    if (j && typeof j.logo === 'string' && j.logo.startsWith('data:image/')) identidade.logo = j.logo;
+  } catch (e) { /* usa padrão */ }
+  try { tema = localStorage.getItem(K_TEMA) === 'claro' ? 'claro' : 'escuro'; } catch (e) { /* padrão */ }
+}
+function salvarIdentidade(id) {
+  identidade = { name: id.name.trim(), logo: id.logo };
+  try { localStorage.setItem(K_ID, JSON.stringify(identidade)); return true; } catch (e) { return false; }
+}
+function salvarTema(t) { tema = t; try { localStorage.setItem(K_TEMA, t); } catch (e) { /* ignora */ } aplicarTema(); }
+function aplicarTema() { document.documentElement.dataset.theme = tema; }
+
+// ====================================================================
+// Comunicação entre as duas janelas (BroadcastChannel + evento de storage)
+// ====================================================================
+let bc = null;
+try { if ('BroadcastChannel' in window) bc = new BroadcastChannel('rut-placar'); } catch (e) { bc = null; }
+function enviar(msg) {
+  try { bc && bc.postMessage(msg); } catch (e) { /* ignora */ }
+  try { localStorage.setItem(K_MSG, JSON.stringify({ r: Math.random(), msg })); localStorage.removeItem(K_MSG); } catch (e) { /* ignora */ }
+}
+function ouvir(cb) {
+  if (bc) bc.onmessage = (e) => cb(e.data);
+  window.addEventListener('storage', (e) => {
+    if (e.key === K_MSG && e.newValue) { try { cb(JSON.parse(e.newValue).msg); } catch (x) { /* ignora */ } }
+  });
+}
+
+// ====================================================================
+// Elementos visuais
+// ====================================================================
+const ICONES = {
+  play: '<svg class="i cheio" viewBox="0 0 24 24"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l12-7.2a1 1 0 0 0 0-1.72l-12-7.2A1 1 0 0 0 7 4.8z"/></svg>',
+  pause: '<svg class="i cheio" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4"/></svg>',
+  plus: '<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  minus: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>',
+  rotate: '<svg class="i" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3"/><path d="M3.5 4.5v4.8h4.8"/></svg>',
+  gear: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 14.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h0a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v0a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>',
+  tv: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="2.2"/><path d="M8.5 20h7M12 16.5V20"/></svg>',
+  image: '<svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5L6 19.5"/></svg>',
+  trash: '<svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.2A2 2 0 0 0 9 21h6a2 2 0 0 0 2-1.8L18 7M9 7V4.6A1.6 1.6 0 0 1 10.6 3h2.8A1.6 1.6 0 0 1 15 4.6V7"/></svg>',
+  x: '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  moon: '<svg class="i" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>',
+  sun: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>',
+  novo: '<svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18.5 3v4h-4M5.5 21v-4h4"/></svg>',
+};
+const ico = (n) => ICONES[n] || '';
+
+const TEMAS_K = {
+  white: { bg: '#FFFFFF', fg: '#1D1D1F', sub: '#6E6E73', border: 'var(--kb-white)', gar: '#F8F8F6', gs: '#8A8F98', glow: '0 0 5vh rgba(255,255,255,.16)', dot: '#FFFFFF', seg: 'rgba(0,0,0,.06)', sel: '#FFFFFF', btn: 'rgba(0,0,0,.055)', btn2: 'rgba(0,0,0,.10)' },
+  blue:  { bg: 'linear-gradient(160deg,#3270FF 0%,#0B3FC2 100%)', fg: '#FFFFFF', sub: 'rgba(255,255,255,.74)', border: 'var(--kb-blue)', gar: '#1F4FD8', gs: '#0B246B', glow: '0 0 5vh rgba(70,120,255,.35)', dot: '#1F5FFF', seg: 'rgba(0,0,0,.20)', sel: 'rgba(255,255,255,.30)', btn: 'rgba(255,255,255,.16)', btn2: 'rgba(255,255,255,.27)' },
+  black: { bg: 'linear-gradient(160deg,#2C2C2F 0%,#0A0A0B 100%)', fg: '#FFFFFF', sub: '#A1A1A8', border: 'var(--kb-black)', gar: '#1B1B20', gs: '#8C8C99', glow: '0 0 5vh rgba(255,255,255,.20)', dot: '#111113', seg: 'rgba(255,255,255,.10)', sel: 'rgba(255,255,255,.22)', btn: 'rgba(255,255,255,.10)', btn2: 'rgba(255,255,255,.19)' },
+};
+const kimonoSvg = (c) => {
+  const t = TEMAS_K[c];
+  return '<svg class="kim" viewBox="0 0 120 120" role="img" aria-label="' + NOMES[c] + '">' +
+    '<g fill="' + t.gar + '" stroke="' + t.gs + '" stroke-width="4" stroke-linejoin="round">' +
+    '<path d="M40 14 L80 14 L85 110 L35 110 Z"/><path d="M40 16 L8 40 L18 70 L38 54 Z"/><path d="M80 16 L112 40 L102 70 L82 54 Z"/></g>' +
+    '<path d="M49 14 L60 64 L71 14" fill="none" stroke="' + t.gs + '" stroke-width="4" stroke-linejoin="round"/>' +
+    '<path d="M60 64 L48 100 M60 64 L74 100" fill="none" stroke="' + t.gs + '" stroke-width="3" opacity=".6"/>' +
+    '<rect x="35" y="68" width="50" height="10" fill="#8B8F98" stroke="' + t.gs + '" stroke-width="2"/></svg>';
+};
+const munhequeiraSvg = (largura) =>
+  '<svg viewBox="0 0 48 32" role="img" aria-label="Munhequeira verde e amarela" style="width:' + largura + ';height:auto;flex-shrink:0">' +
+  '<path d="M10 4 H24 V28 H10 A7 7 0 0 1 3 21 V11 A7 7 0 0 1 10 4 Z" fill="#16A34A"/><path d="M24 4 H38 A7 7 0 0 1 45 11 V21 A7 7 0 0 1 38 28 H24 Z" fill="#FACC15"/>' +
+  '<rect x="3" y="4" width="42" height="24" rx="7" fill="none" stroke="#FFF" stroke-width="2.5"/>' +
+  '<rect x="2" y="3" width="44" height="26" rx="8" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="1.2"/></svg>';
+
+const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+
+/** Logo + nome do evento. Se a logo faltar ou falhar, some sem deixar espaço vazio. O nome se ajusta ao espaço. */
+function criarIdentidade(id, layout, altura) {
+  const w = el('<div class="ident ' + layout + '"><div class="ident-nome"><div class="ident-txt"></div></div></div>');
+  w.style.height = altura;
+  const txt = w.querySelector('.ident-txt'), caixa = w.querySelector('.ident-nome');
+  txt.textContent = id.name;
+  if (id.logo) {
+    const img = document.createElement('img');
+    img.alt = 'Logo do evento';
+    img.onerror = () => { img.remove(); w.classList.remove('com-logo'); ajustar(); };
+    img.src = id.logo;
+    w.insertBefore(img, caixa);
+    w.classList.add('com-logo');
+  }
+  function ajustar() {
+    if (!caixa.clientHeight) return;
+    let tam = Math.max(10, caixa.clientHeight * (layout === 'stack' ? 0.7 : 0.8));
+    txt.style.fontSize = tam + 'px';
+    let g = 80;
+    while (g-- > 0 && tam > 10 && (txt.scrollWidth > txt.clientWidth + 1 || txt.scrollHeight > txt.clientHeight + 1)) {
+      tam = Math.max(10, tam * 0.94); txt.style.fontSize = tam + 'px';
+    }
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(ajustar).observe(caixa);
+  else setTimeout(ajustar, 50);
+  return w;
+}
+
+function toast(msg) {
+  const t = el('<div class="toast"></div>'); t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+// ====================================================================
+// TELA DO MESÁRIO
+// ====================================================================
+let pubWin = null, detalhesTela = null, confirmando = {};
+
+function btnPts(rotulo, ato, lado, v, dica, classe) {
+  return '<button class="b ' + (classe || '') + '" data-act="' + ato + '" data-side="' + lado + '" data-v="' + v + '"' + (dica ? ' title="Atalho: ' + dica + '"' : '') + '>' + rotulo + '</button>';
+}
+function painelOp(lado) {
+  const k = lado === 'left' ? { p: ['1', '2', '3'], a: '4', pe: '5' } : { p: ['8', '9', '0'], a: '-', pe: '=' };
+  return '<section class="painel-op" data-lado="' + lado + '" aria-label="' + (lado === 'left' ? 'Lado esquerdo' : 'Lado direito') + '">' +
+    '<header class="po-head"><div><div class="mini">' + (lado === 'left' ? 'LADO ESQUERDO' : 'LADO DIREITO') + '</div>' +
+    '<div class="nome-k"><span class="ic"></span><span class="nm"></span><span class="mqi" hidden>' + munhequeiraSvg('38px') + '</span></div></div>' +
+    '<div class="cores"><div class="seg" role="radiogroup">' +
+    KIMONOS.map((c) => '<button class="cbtn" data-act="cor" data-side="' + lado + '" data-v="' + c + '" role="radio"><i class="dot" style="background:' + TEMAS_K[c].dot + '"></i>' + NOMES[c].charAt(0) + NOMES[c].slice(1).toLowerCase() + '</button>').join('') +
+    '</div><button class="mqbtn" data-act="band" data-side="' + lado + '" title="Marca este lado com a munhequeira verde e amarela do árbitro na tela do público">' + munhequeiraSvg('26px') + ' Munhequeira</button></div></header>' +
+    '<div class="pts-row"><div class="col"><div class="mini">PONTOS</div><div class="pts numeros" data-f="pts"></div></div><div class="grid3">' +
+    [2, 3, 4].map((v, i) => btnPts('+' + v, 'pts', lado, v, k.p[i], 'pos')).join('') +
+    [2, 3, 4].map((v, i) => btnPts('−' + v, 'pts', lado, -v, 'Shift+' + k.p[i], 'neg')).join('') + '</div></div>' +
+    '<div class="linha-s"><div class="vl"><div class="mini rot"><i style="background:#30D158"></i>VANTAGENS</div><div class="num numeros" data-f="adv"></div></div><div class="bts">' + btnPts('+1', 'adv', lado, 1, k.a) + btnPts('−1', 'adv', lado, -1) + '</div></div>' +
+    '<div class="linha-s"><div class="vl"><div class="mini rot"><i style="background:#FF453A"></i>PENALIDADES</div><div class="num numeros" data-f="pen"></div></div><div class="bts">' + btnPts('+1', 'pen', lado, 1, k.pe) + btnPts('−1', 'pen', lado, -1) + '</div></div>' +
+    '</section>';
+}
+
+function montarOperador() {
+  const app = document.getElementById('app');
+  app.innerHTML =
+    '<div class="op">' +
+    '<header class="op-top"><div class="esq"><div class="mini-id" id="miniId"></div></div>' +
+    '<div class="dir"><span class="monitores" id="monitores"></span>' +
+    '<button class="pill" data-act="publico" id="btnPublico"></button>' +
+    '<button class="pill" data-act="config">' + ico('gear') + 'Configurações</button></div></header>' +
+    '<div class="resumo" id="resumo"></div>' +
+    '<div class="relogio"><div class="edicao" id="edicao"><div class="linha">' +
+    '<button class="passo" data-act="menos" aria-label="Diminuir 1 minuto" title="Diminuir 1 minuto">' + ico('minus') + '</button>' +
+    '<div class="campos numeros"><input id="inMin" inputmode="numeric" aria-label="Minutos" autocomplete="off"><span>:</span><input id="inSeg" inputmode="numeric" aria-label="Segundos" autocomplete="off"></div>' +
+    '<button class="passo" data-act="mais" aria-label="Aumentar 1 minuto" title="Aumentar 1 minuto">' + ico('plus') + '</button></div></div>' +
+    '<div class="vivo numeros" id="vivo" hidden></div><div class="legenda" id="legenda"></div></div>' +
+    '<div class="lados">' + painelOp('left') + painelOp('right') + '</div>' +
+    '<div class="dock"><button class="cb principal" data-act="toggle" id="btnToggle"></button>' +
+    '<button class="cb sec" data-act="novo" id="btnNovo"></button>' +
+    '<button class="cb pequeno" data-act="reiniciar" id="btnReiniciar"></button></div></div>';
+
+  // Ações: disparam ao pressionar (não perdem cliques); teclado (Enter/Espaço) via "click".
+  app.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b || b.disabled || e.button !== 0) return;
+    acao(b);
+  });
+  app.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b || b.disabled || e.detail !== 0) return;
+    acao(b);
+  });
+
+  const inMin = document.getElementById('inMin'), inSeg = document.getElementById('inSeg');
+  for (const inp of [inMin, inSeg]) {
+    inp.addEventListener('focus', () => inp.select());
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'Escape') inp.blur(); });
+    inp.addEventListener('input', () => {
+      inp.value = inp.value.replace(/\D/g, '').slice(0, 2);
+      setTempoPersonalizado(parseInt(inMin.value || '0', 10), parseInt(inSeg.value || '0', 10));
+      mudou(true);
+    });
+    inp.addEventListener('blur', () => renderOperador());
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('.modal')) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+    const a = resolverAtalho(e.code, e.shiftKey);
+    if (!a) return;
+    e.preventDefault();
+    if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
+    if (a.t === 'alternar') alternar();
+    else if (a.t === 'pausar') pausar();
+    else if (S.status === 'configurando') return;
+    else if (a.t === 'pts') pontos(a.lado, a.d);
+    else if (a.t === 'adv') vantagem(a.lado, a.d);
+    else if (a.t === 'pen') penalidade(a.lado, a.d);
+    mudou();
+  });
+
+  ouvir((m) => { if (m && m.tipo === 'solicitar') enviarTudo(); });
+  setInterval(() => {
+    if (tick()) mudou();
+    atualizarRelogioOperador();
+    if (pubWin && pubWin.closed) { pubWin = null; renderOperador(); }
+  }, 100);
+
+  atualizarMonitores();
+  try { if (screen.addEventListener) screen.addEventListener('change', atualizarMonitores); } catch (e) { /* ignora */ }
+  setInterval(atualizarMonitores, 3000);
+  renderOperador();
+  enviarTudo();
+}
+
+function enviarTudo() {
+  enviar({ tipo: 'estado', estado: snapshot() });
+  enviar({ tipo: 'identidade', identidade });
+  enviar({ tipo: 'tema', tema });
+}
+function mudou(semRender) {
+  if (!semRender) renderOperador();
+  else atualizarRelogioOperador();
+  enviar({ tipo: 'estado', estado: snapshot() });
+}
+
+const HTML_NOVO = ico('novo') + 'Novo combate', HTML_REINICIAR = ico('rotate') + 'Reiniciar tempo';
+function pedirConfirmacao(id, htmlOriginal, aviso, necessita, fazer) {
+  const b = document.getElementById(id);
+  if (!necessita || confirmando[id]) { clearTimeout(confirmando[id]); confirmando[id] = null; b.innerHTML = htmlOriginal; fazer(); return; }
+  b.textContent = aviso;
+  confirmando[id] = setTimeout(() => { confirmando[id] = null; b.innerHTML = htmlOriginal; }, 3000);
+}
+
+function acao(b) {
+  const a = b.dataset.act, lado = b.dataset.side, v = b.dataset.v;
+  const emAndamento = S.status === 'rodando' || S.status === 'pausado';
+  switch (a) {
+    case 'pts': pontos(lado, +v); break;
+    case 'adv': vantagem(lado, +v); break;
+    case 'pen': penalidade(lado, +v); break;
+    case 'cor': setKimono(lado, v); break;
+    case 'band': alternarMunhequeira(lado); break;
+    case 'menos': ajustarMinutos(-1); break;
+    case 'mais': ajustarMinutos(1); break;
+    case 'toggle': alternar(); break;
+    case 'novo': pedirConfirmacao('btnNovo', HTML_NOVO, 'Toque de novo para encerrar', emAndamento, () => { novoCombate(); mudou(); }); return;
+    case 'reiniciar': pedirConfirmacao('btnReiniciar', HTML_REINICIAR, 'Confirmar?', emAndamento, () => { reiniciarTempo(); mudou(); }); return;
+    case 'publico': abrirOuFecharPublico(); return;
+    case 'config': abrirConfiguracoes(); return;
+  }
+  mudou();
+}
+
+const LEGENDAS = { configurando: 'Defina o tempo e as cores e toque em Iniciar', parado: 'Pronto para iniciar', rodando: 'Em andamento', pausado: 'Pausado', finalizado: 'Tempo encerrado' };
+
+function atualizarRelogioOperador() {
+  const vivo = document.getElementById('vivo');
+  if (!vivo) return;
+  vivo.textContent = formatar(restante());
+  const cor = { configurando: 'idle', parado: 'idle', rodando: 'run', pausado: 'run', finalizado: 'end' }[S.status];
+  vivo.style.color = 'var(--t-' + cor + ')';
+  vivo.classList.toggle('piscar', S.status === 'pausado');
+}
+
+function renderOperador() {
+  const mini = document.getElementById('miniId');
+  const chave = identidade.name + '|' + (identidade.logo ? identidade.logo.length : 0);
+  mini.hidden = !(identidade.name || identidade.logo);
+  if (mini.dataset.k !== chave) { mini.dataset.k = chave; mini.innerHTML = ''; mini.appendChild(criarIdentidade(identidade, 'row', '34px')); }
+
+  document.getElementById('resumo').innerHTML =
+    '<span class="chip">Tempo <b>' + formatar(S.initialTime) + '</b></span>' +
+    '<span class="chip">Esquerdo <b>' + NOMES[S.left.kimono] + '</b></span><span class="chip">Direito <b>' + NOMES[S.right.kimono] + '</b></span>';
+
+  const edit = podeEditarTempo();
+  document.getElementById('edicao').hidden = !edit;
+  document.getElementById('vivo').hidden = edit;
+  document.getElementById('legenda').textContent = edit ? 'Use − e + para mudar 1 minuto, ou toque nos números e digite' : LEGENDAS[S.status];
+  const inMin = document.getElementById('inMin'), inSeg = document.getElementById('inSeg');
+  if (document.activeElement !== inMin) inMin.value = String(Math.floor(S.initialTime / 60000)).padStart(2, '0');
+  if (document.activeElement !== inSeg) inSeg.value = String(Math.floor(S.initialTime / 1000) % 60).padStart(2, '0');
+  atualizarRelogioOperador();
+
+  for (const lado of ['left', 'right']) {
+    const p = document.querySelector('.painel-op[data-lado="' + lado + '"]');
+    const d = S[lado], t = TEMAS_K[d.kimono];
+    p.style.cssText = 'background:' + t.bg + ';color:' + t.fg + ';--pbtn:' + t.btn + ';--pbtn2:' + t.btn2 + ';--pfg:' + t.fg + ';--psub:' + t.sub + ';--pseg:' + t.seg + ';--psel:' + t.sel;
+    if (p.dataset.cor !== d.kimono) { p.dataset.cor = d.kimono; p.querySelector('.ic').innerHTML = kimonoSvg(d.kimono); p.querySelector('.nm').textContent = NOMES[d.kimono].charAt(0) + NOMES[d.kimono].slice(1).toLowerCase(); }
+    p.querySelector('.mqi').hidden = S.wristband !== lado;
+    p.querySelector('.mqbtn').classList.toggle('on', S.wristband === lado);
+    p.querySelector('.mqbtn').setAttribute('aria-pressed', String(S.wristband === lado));
+    p.querySelectorAll('.cbtn').forEach((cb) => cb.setAttribute('aria-checked', String(cb.dataset.v === d.kimono)));
+    p.querySelector('[data-f="pts"]').textContent = d.points;
+    p.querySelector('[data-f="adv"]').textContent = d.advantages;
+    p.querySelector('[data-f="pen"]').textContent = d.penalties;
+  }
+
+  const tg = document.getElementById('btnToggle');
+  const mapa = { configurando: ['play', 'Iniciar'], parado: ['play', 'Iniciar'], rodando: ['pause', 'Pausar'], pausado: ['play', 'Continuar'], finalizado: [null, 'Tempo encerrado'] }[S.status];
+  tg.innerHTML = (mapa[0] ? ico(mapa[0]) : '') + mapa[1]; tg.disabled = S.status === 'finalizado';
+  if (!confirmando.btnNovo) document.getElementById('btnNovo').innerHTML = HTML_NOVO;
+  if (!confirmando.btnReiniciar) document.getElementById('btnReiniciar').innerHTML = HTML_REINICIAR;
+  document.getElementById('btnPublico').innerHTML = ico('tv') + (pubWin && !pubWin.closed ? 'Fechar tela do público' : 'Tela do público');
+}
+
+function atualizarMonitores() {
+  const e = document.getElementById('monitores');
+  if (!e) return;
+  const dois = !!(window.screen && screen.isExtended);
+  e.innerHTML = '<i class="pt' + (dois ? ' on' : '') + '"></i>' + (dois ? 'Segundo monitor detectado' : '1 monitor — a tela do público abre em janela');
+}
+
+async function abrirOuFecharPublico() {
+  if (pubWin && !pubWin.closed) { pubWin.close(); pubWin = null; renderOperador(); return; }
+  let feat = 'popup=yes,width=1280,height=720';
+  try {
+    if ('getScreenDetails' in window) {
+      if (!detalhesTela) detalhesTela = await window.getScreenDetails();
+      const atual = detalhesTela.currentScreen;
+      const outra = detalhesTela.screens.find((s) => s !== atual);
+      if (outra) feat = 'popup=yes,left=' + outra.availLeft + ',top=' + outra.availTop + ',width=' + outra.availWidth + ',height=' + outra.availHeight;
+    }
+  } catch (e) { /* sem permissão: abre em janela normal */ }
+  const url = location.href.split('#')[0].split('?')[0] + '?view=publico';
+  pubWin = window.open(url, 'rut_publico', feat);
+  if (!pubWin) { toast('O navegador bloqueou a nova janela. Permita pop-ups para esta página e toque de novo.'); return; }
+  renderOperador();
+}
+
+// ---------------- Configurações ----------------
+function abrirConfiguracoes() {
+  let rascunho = { name: identidade.name, logo: identidade.logo };
+  const m = el(
+    '<div class="modal" role="dialog" aria-modal="true" aria-label="Configurações"><div class="dialogo">' +
+    '<div class="topo"><h2>Configurações</h2><button class="fechar" id="cfX" aria-label="Fechar">' + ico('x') + '</button></div>' +
+    '<div class="cx"><div class="tema-linha"><div><b>Modo escuro</b><small>Vale para a tela do mesário e do público. Aplica na hora.</small></div>' +
+    '<button class="sw" id="cfTema" role="switch" aria-label="Modo escuro"><i></i></button></div></div>' +
+    '<div class="cx"><label class="rot" for="cfNome">Nome do evento</label><input type="text" id="cfNome" maxlength="100" placeholder="INSIRA O NOME DO EVENTO"></div>' +
+    '<div class="cx"><span class="rot">Logo do evento</span><div class="linha-bt">' +
+    '<input type="file" id="cfArq" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" hidden>' +
+    '<button class="pill" id="cfEsc">' + ico('image') + 'Escolher imagem</button><button class="pill" id="cfRem">' + ico('trash') + 'Remover</button></div>' +
+    '<small>PNG, JPG, JPEG ou WebP. De preferência PNG com fundo transparente.</small></div>' +
+    '<span class="rot" style="font-size:13px;font-weight:600;color:var(--texto-2);margin:0 4px 8px;display:block">Pré-visualização na TV</span><div class="previa" id="cfPrev"></div>' +
+    '<div class="msg" id="cfMsg" hidden style="margin-top:12px"></div>' +
+    '<div class="rodape" style="margin-top:16px"><button class="pill" id="cfRest">' + ico('rotate') + 'Restaurar padrão</button><div style="display:flex;gap:8px">' +
+    '<button class="pill" id="cfCan">Cancelar</button><button class="pill salvar" id="cfSal">Salvar</button></div></div></div></div>');
+  document.body.appendChild(m);
+  const $ = (s) => m.querySelector(s);
+  const msg = (tipo, txt) => { const x = $('#cfMsg'); x.hidden = !txt; x.className = 'msg ' + tipo; x.textContent = txt || ''; };
+  const prev = () => { const p = $('#cfPrev'); p.innerHTML = ''; p.appendChild(criarIdentidade(rascunho, 'stack', '170px')); $('#cfRem').hidden = !rascunho.logo; };
+  const sw = () => $('#cfTema').setAttribute('aria-checked', String(tema === 'escuro'));
+  $('#cfNome').value = rascunho.name; prev(); sw();
+
+  const fechar = () => m.remove();
+  $('#cfX').onclick = fechar; $('#cfCan').onclick = fechar;
+  $('#cfTema').onclick = () => { salvarTema(tema === 'escuro' ? 'claro' : 'escuro'); sw(); enviar({ tipo: 'tema', tema }); };
+  $('#cfNome').oninput = (e) => { rascunho.name = e.target.value; prev(); };
+  $('#cfEsc').onclick = () => $('#cfArq').click();
+  $('#cfRem').onclick = () => { rascunho.logo = null; prev(); };
+  $('#cfArq').onchange = async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try { rascunho.logo = await processarLogo(f); msg('', ''); prev(); } catch (err) { msg('erro', err.message); }
+  };
+  $('#cfRest').onclick = () => {
+    rascunho = { ...IDENT_PADRAO }; $('#cfNome').value = rascunho.name; prev();
+    const ok = salvarIdentidade(rascunho); enviar({ tipo: 'identidade', identidade }); renderOperador();
+    msg(ok ? 'ok' : 'erro', ok ? 'Identidade padrão restaurada.' : 'Falha ao salvar o padrão.');
+  };
+  $('#cfSal').onclick = () => {
+    if (salvarIdentidade(rascunho)) { enviar({ tipo: 'identidade', identidade }); renderOperador(); fechar(); }
+    else msg('erro', 'Não foi possível salvar no computador. Tente uma logo menor.');
+  };
+}
+
+function processarLogo(file) {
+  return new Promise((resolve, reject) => {
+    const ext = (file.name.toLowerCase().split('.').pop() || '');
+    if (!['png', 'jpg', 'jpeg', 'webp'].includes(ext)) return reject(new Error('Formato não aceito. Use PNG, JPG, JPEG ou WebP.'));
+    if (file.size > 15 * 1024 * 1024) return reject(new Error('A imagem é muito grande. Use um arquivo de até 15 MB.'));
+    const r = new FileReader();
+    r.onerror = () => reject(new Error('Não foi possível ler o arquivo.'));
+    r.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('A imagem está corrompida ou não pode ser aberta.'));
+      img.onload = () => {
+        const esc = Math.min(1, 600 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * esc)); c.height = Math.max(1, Math.round(img.naturalHeight * esc));
+        const ctx = c.getContext('2d');
+        if (!ctx) return resolve(String(r.result));
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve(ext === 'png' || ext === 'webp' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.92));
+      };
+      img.src = String(r.result);
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+// ====================================================================
+// TELA DO PÚBLICO
+// ====================================================================
+function montarPublico() {
+  let snap = snapshot();
+  const app = document.getElementById('app');
+  app.innerHTML =
+    '<div class="pub"><div class="pub-head" id="pHead"></div><div class="pub-lados">' +
+    ['left', 'right'].map((l) =>
+      '<section class="pub-painel" data-lado="' + l + '"><div class="pub-nome"><span class="ic"></span><span class="nm"></span><span class="mqw" hidden>' + munhequeiraSvg('auto').replace('style="width:auto;height:auto', 'class="mq" style="width:auto;height:5.2vh') + '</span></div>' +
+      '<div class="pub-pts numeros" data-f="pts"></div><div class="pub-cx"><div class="adv"><small>VANTAGENS</small><b class="numeros" data-f="adv"></b></div>' +
+      '<div class="pen"><small>PENALIDADES</small><b class="numeros" data-f="pen"></b></div></div></section>').join('') +
+    '</div><div class="pub-rel"><div class="t numeros" id="pTempo"></div></div></div>' +
+    '<div class="dica-pub" id="dicaPub">Clique duas vezes (ou F11) para tela cheia</div>';
+  setTimeout(() => { const d = document.getElementById('dicaPub'); if (d) { d.style.opacity = 0; setTimeout(() => d.remove(), 1200); } }, 6000);
+
+  let chaveId = '';
+  function desenhar() {
+    const k = identidade.name + '|' + (identidade.logo ? identidade.logo.length : 0);
+    document.getElementById('pHead').hidden = !(identidade.name || identidade.logo);
+    if (k !== chaveId) { chaveId = k; const h = document.getElementById('pHead'); h.innerHTML = ''; h.appendChild(criarIdentidade(identidade, 'row', '11vh')); }
+    for (const lado of ['left', 'right']) {
+      const p = document.querySelector('.pub-painel[data-lado="' + lado + '"]');
+      const d = snap[lado], t = TEMAS_K[d.kimono];
+      p.style.background = t.bg; p.style.color = t.fg; p.style.border = '.6vh solid ' + t.border; p.style.boxShadow = t.glow;
+      if (p.dataset.cor !== d.kimono) { p.dataset.cor = d.kimono; p.querySelector('.ic').innerHTML = kimonoSvg(d.kimono); p.querySelector('.nm').textContent = NOMES[d.kimono]; }
+      p.querySelector('.mqw').hidden = snap.wristband !== lado;
+      p.querySelector('[data-f="pts"]').textContent = d.points;
+      p.querySelector('[data-f="adv"]').textContent = d.advantages;
+      p.querySelector('[data-f="pen"]').textContent = d.penalties;
+    }
+  }
+  function relogio() {
+    const r = snap.status === 'rodando' && snap.endAt !== null ? Math.max(0, snap.endAt - Date.now()) : Math.max(0, snap.remainingTime);
+    let st = snap.status; if (st === 'rodando' && r <= 0) st = 'finalizado';
+    const e = document.getElementById('pTempo');
+    e.textContent = formatar(r);
+    const cor = { configurando: 'idle', parado: 'idle', rodando: 'run', pausado: 'run', finalizado: 'end' }[st];
+    e.style.color = 'var(--t-' + cor + ')'; e.classList.toggle('piscar', st === 'pausado');
+  }
+
+  let recebeu = false;
+  ouvir((m) => {
+    if (!m) return;
+    if (m.tipo === 'estado') { recebeu = true; snap = m.estado; desenhar(); }
+    if (m.tipo === 'identidade') { identidade = m.identidade; desenhar(); }
+    if (m.tipo === 'tema') { tema = m.tema; aplicarTema(); }
+  });
+  const pedir = () => enviar({ tipo: 'solicitar' });
+  pedir(); setInterval(() => { if (!recebeu) pedir(); }, 1000);
+  setInterval(relogio, 100);
+  desenhar(); relogio();
+
+  const alternarTelaCheia = () => {
+    try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* ignora */ }
+  };
+  document.addEventListener('dblclick', alternarTelaCheia);
+  document.addEventListener('keydown', (e) => { if (e.key === 'F11') { e.preventDefault(); alternarTelaCheia(); } });
+}
+
+// ====================================================================
+// Início
+// ====================================================================
+carregarConfig();
+aplicarTema();
+if (new URLSearchParams(location.search).get('view') === 'publico') { document.title = 'Placar — Tela do público'; montarPublico(); }
+else montarOperador();
+</script>
+</body>
+</html>
